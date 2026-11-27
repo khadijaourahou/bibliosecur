@@ -54,54 +54,147 @@ EOF
 # ---------- FRONTEND (sans script inline, pour une CSP stricte) ----------
 cat > frontend/index.html <<'EOF'
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><title>BiblioSecure</title>
-<link rel="stylesheet" href="style.css"></head><body>
-<h1>BiblioSecure</h1>
-<div id="auth">
-  <input id="u" placeholder="Nom d'utilisateur" autocomplete="username">
-  <input id="p" type="password" placeholder="Mot de passe (8+ car.)" autocomplete="current-password">
-  <button id="reg">S'inscrire</button>
-  <button id="log">Se connecter</button>
-</div>
-<p id="msg"></p>
-<div id="lib" hidden><h2>Livres</h2><ul id="list"></ul><button id="out">Déconnexion</button></div>
+<html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BiblioSecure</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">📚</span><span>BiblioSecure</span></div>
+  <div id="user" class="user" hidden>
+    <span id="who" class="pill"></span>
+    <button id="out" class="btn ghost" type="button">Déconnexion</button>
+  </div>
+</header>
+<main>
+  <section id="auth" class="card">
+    <h1>Bienvenue</h1>
+    <p class="sub">Votre bibliothèque en ligne, sécurisée par conception.</p>
+    <div class="tabs">
+      <button id="tab-log" class="tab active" type="button">Connexion</button>
+      <button id="tab-reg" class="tab" type="button">Inscription</button>
+    </div>
+    <form id="f">
+      <label for="u">Nom d'utilisateur</label>
+      <input id="u" name="username" required pattern="[A-Za-z0-9_]{3,30}" autocomplete="username" placeholder="ex. khadija_01">
+      <small>3 à 30 caractères : lettres, chiffres, _</small>
+      <label for="p">Mot de passe</label>
+      <input id="p" name="password" type="password" required minlength="8" maxlength="72" autocomplete="current-password" placeholder="8 caractères minimum">
+      <button id="go" class="btn primary" type="submit">Se connecter</button>
+    </form>
+    <p id="msg" class="msg" role="status" hidden></p>
+  </section>
+  <section id="lib" hidden>
+    <div class="head"><h2>Catalogue</h2><span id="count" class="pill"></span></div>
+    <div id="list" class="grid"></div>
+  </section>
+</main>
+<footer>🔒 CSP stricte · JWT 15 min · limitation de débit · conteneurs non-root</footer>
 <script src="app.js"></script>
 </body></html>
 EOF
 
 cat > frontend/style.css <<'EOF'
-body{font-family:sans-serif;max-width:520px;margin:30px auto}
-input,button{display:block;margin:6px 0;padding:8px;width:100%;box-sizing:border-box}
-#msg{color:#b00}
+:root{--bg:#f3f5fb;--card:#fff;--ink:#1c2340;--muted:#6b7392;--brand:#3b5bdb;--brand2:#5f3dc4;--line:#e3e7f3;--err:#c92a2a;--errbg:#fff0f0;--ok:#2b8a3e;--okbg:#ebfbee}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 2px 10px rgba(30,40,100,.25)}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:700;letter-spacing:.3px}
+.logo{font-size:1.6rem}
+.user{display:flex;align-items:center;gap:12px}
+main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:36px 20px}
+.card{max-width:440px;margin:30px auto;background:var(--card);border-radius:16px;padding:32px;box-shadow:0 10px 30px rgba(40,50,120,.12)}
+h1{margin:0 0 6px;font-size:1.7rem}
+h2{margin:0;font-size:1.5rem}
+.sub{margin:0 0 22px;color:var(--muted)}
+.tabs{display:flex;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:20px}
+.tab{flex:1;border:0;background:transparent;padding:10px;border-radius:8px;font-size:.95rem;font-weight:600;color:var(--muted);cursor:pointer}
+.tab.active{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+label{display:block;margin:14px 0 6px;font-weight:600;font-size:.9rem}
+input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:1rem;background:#fff;color:var(--ink)}
+input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(59,91,219,.18)}
+small{display:block;margin-top:5px;color:var(--muted);font-size:.78rem}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-size:1rem;font-weight:600;cursor:pointer;transition:transform .08s,opacity .2s}
+.btn:hover{opacity:.92}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.6;cursor:wait}
+.primary{width:100%;margin-top:22px;color:#fff;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.ghost{background:rgba(255,255,255,.18);color:#fff;padding:8px 14px;font-size:.9rem}
+.msg{margin:18px 0 0;padding:11px 14px;border-radius:10px;font-size:.92rem;font-weight:500}
+.msg.error{background:var(--errbg);color:var(--err);border:1px solid #ffc9c9}
+.msg.ok{background:var(--okbg);color:var(--ok);border:1px solid #b2f2bb}
+.pill{background:rgba(255,255,255,.2);color:#fff;padding:6px 12px;border-radius:999px;font-size:.85rem;font-weight:600}
+.head .pill{background:var(--brand)}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.book{display:flex;gap:16px;align-items:center;background:var(--card);border-radius:14px;padding:16px;box-shadow:0 4px 14px rgba(40,50,120,.1);transition:transform .15s,box-shadow .15s}
+.book:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(40,50,120,.18)}
+.cover{flex:none;width:52px;height:68px;border-radius:6px 10px 10px 6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.5rem;font-weight:700}
+.c0{background:#3b5bdb}.c1{background:#5f3dc4}.c2{background:#0b7285}.c3{background:#c2255c}.c4{background:#e8590c}
+.book h3{margin:0 0 4px;font-size:1.02rem}
+.book p{margin:0;color:var(--muted);font-size:.9rem}
+footer{text-align:center;padding:18px;color:var(--muted);font-size:.82rem}
+@media(max-width:520px){.card{padding:24px}.topbar{padding:12px 16px}}
 EOF
 
 cat > frontend/app.js <<'EOF'
-let token = null;
+let token = null, mode = 'login';
 const $ = id => document.getElementById(id);
-async function act(a) {
+
+function show(text, kind) {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg ' + kind;
+  m.hidden = !text;
+}
+function setMode(m) {
+  mode = m;
+  $('tab-log').classList.toggle('active', m === 'login');
+  $('tab-reg').classList.toggle('active', m === 'register');
+  $('go').textContent = m === 'login' ? 'Se connecter' : "S'inscrire";
+  $('p').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  show('', 'ok');
+}
+function whoami(t) {
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub; }
+  catch (e) { return ''; }
+}
+async function submit(ev) {
+  ev.preventDefault();
+  const btn = $('go'); btn.disabled = true;
   try {
-    const r = await fetch('/api/' + a, {method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+    const r = await fetch('/api/' + (mode === 'login' ? 'login' : 'register'), {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({username: $('u').value, password: $('p').value})});
     const d = await r.json().catch(() => ({}));
-    $('msg').textContent = d.error || d.message ||
-      (r.status === 429 ? 'Trop de tentatives, patientez' : '');
-    if (d.token) { token = d.token; load(); }
-  } catch (e) { $('msg').textContent = 'Erreur réseau'; }
+    if (r.status === 429) return show('Trop de tentatives, patientez une minute.', 'error');
+    if (!r.ok) return show(d.error || 'Erreur', 'error');
+    if (d.token) { token = d.token; $('p').value = ''; return load(); }
+    show((d.message || 'Compte créé') + ' : vous pouvez vous connecter.', 'ok');
+    setMode('login');
+  } catch (e) { show('Erreur réseau', 'error'); }
+  finally { btn.disabled = false; }
 }
 async function load() {
   const r = await fetch('/api/books', {headers: {Authorization: 'Bearer ' + token}});
-  if (!r.ok) { $('msg').textContent = 'Accès refusé'; return; }
+  if (!r.ok) return show('Accès refusé', 'error');
+  const books = await r.json();
   const list = $('list'); list.textContent = '';
-  for (const b of await r.json()) {
-    const li = document.createElement('li');
-    li.textContent = b.title + ' - ' + b.author;   // textContent : pas de XSS
-    list.appendChild(li);
+  for (const b of books) {
+    const card = document.createElement('div'); card.className = 'book';
+    const cover = document.createElement('div');
+    cover.className = 'cover c' + (b.id % 5); cover.textContent = b.title.charAt(0);
+    const info = document.createElement('div');
+    const h = document.createElement('h3'); h.textContent = b.title;
+    const a = document.createElement('p'); a.textContent = b.author;
+    info.append(h, a); card.append(cover, info); list.appendChild(card);
   }
-  $('auth').hidden = true; $('lib').hidden = false;
+  $('count').textContent = books.length + ' livres';
+  $('who').textContent = '👤 ' + whoami(token);
+  $('auth').hidden = true; $('lib').hidden = false; $('user').hidden = false;
 }
-$('reg').addEventListener('click', () => act('register'));
-$('log').addEventListener('click', () => act('login'));
+$('f').addEventListener('submit', submit);
+$('tab-log').addEventListener('click', () => setMode('login'));
+$('tab-reg').addEventListener('click', () => setMode('register'));
 $('out').addEventListener('click', () => { token = null; location.reload(); });
 EOF
 
