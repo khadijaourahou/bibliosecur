@@ -45,7 +45,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin appuser
 WORKDIR /app
 COPY --from=builder /install /usr/local
-COPY --chown=root:root app.py .
+COPY --chown=root:root --chmod=644 app.py .
 USER 10001
 EXPOSE 5000
 CMD ["gunicorn", "-b", "0.0.0.0:5000", "-w", "2", "--preload", "--worker-tmp-dir", "/dev/shm", "app:app"]
@@ -231,5 +231,5 @@ secrets:
   db_password: {file: ./secrets/db_password}
   jwt_secret:  {file: ./secrets/jwt_secret}
 EOF
-
+chmod 644 frontend/index.html frontend/app.js frontend/style.css frontend/nginx.conf frontend/proxy.inc backend/app.py backend/requirements.txt
 echo "OK : version durcie prête (docker-compose.v2.yml)"
