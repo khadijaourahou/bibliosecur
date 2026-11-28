@@ -169,8 +169,8 @@ async function submit(ev) {
     if (r.status === 429) return show('Trop de tentatives, patientez une minute.', 'error');
     if (!r.ok) return show(d.error || 'Erreur', 'error');
     if (d.token) { token = d.token; $('p').value = ''; return load(); }
-    show((d.message || 'Compte créé') + ' : vous pouvez vous connecter.', 'ok');
     setMode('login');
+    show((d.message || 'Compte créé') + ' : vous pouvez vous connecter.', 'ok');
   } catch (e) { show('Erreur réseau', 'error'); }
   finally { btn.disabled = false; }
 }
